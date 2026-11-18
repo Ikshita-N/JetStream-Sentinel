@@ -1,0 +1,308 @@
+{
+  "available": true,
+  "mode": "MOCK",
+  "n": 141,
+  "label_distribution": {
+    "BENIGN": 25,
+    "MISCONDUCT": 47,
+    "AMBIGUOUS": 21,
+    "BENIGN_TERMS": 24,
+    "SUSPICIOUS_INNOCENT": 24
+  },
+  "screening_stage": {
+    "definition": "Positive = routed to agents or human review; truth = requires_investigation (MISCONDUCT or AMBIGUOUS)",
+    "precision": 0.7436,
+    "recall": 0.8529,
+    "f1": 0.7945,
+    "confusion_matrix": {
+      "tp": 58,
+      "fp": 20,
+      "fn": 10,
+      "tn": 53
+    },
+    "false_negative_rate": 0.1471,
+    "false_positive_rate": 0.274,
+    "predicted_positive_rate": 0.5532,
+    "false_negative_ids": [
+      "SYN-0039",
+      "SYN-0058",
+      "SYN-0061",
+      "SYN-0066",
+      "SYN-0068",
+      "SYN-0107",
+      "SYN-0126",
+      "SYN-0129",
+      "SYN-0134",
+      "SYN-0136"
+    ],
+    "false_positive_ids": [
+      "SYN-0025",
+      "SYN-0026",
+      "SYN-0028",
+      "SYN-0029",
+      "SYN-0031",
+      "SYN-0032",
+      "SYN-0033",
+      "SYN-0034",
+      "SYN-0035",
+      "SYN-0036",
+      "SYN-0093",
+      "SYN-0094",
+      "SYN-0096",
+      "SYN-0097",
+      "SYN-0099",
+      "SYN-0100",
+      "SYN-0101",
+      "SYN-0102",
+      "SYN-0103",
+      "SYN-0104"
+    ]
+  },
+  "case_stage": {
+    "definition": "Positive = POTENTIAL_POLICY_VIOLATION or HIGH_PRIORITY_REVIEW; truth = MISCONDUCT",
+    "precision": 0.9111,
+    "recall": 0.8723,
+    "f1": 0.8913,
+    "confusion_matrix": {
+      "tp": 41,
+      "fp": 4,
+      "fn": 6,
+      "tn": 90
+    },
+    "false_negative_rate": 0.1277,
+    "false_positive_rate": 0.0426,
+    "predicted_positive_rate": 0.3191,
+    "false_negative_ids": [
+      "SYN-0039",
+      "SYN-0048",
+      "SYN-0058",
+      "SYN-0107",
+      "SYN-0116",
+      "SYN-0126"
+    ],
+    "false_positive_ids": [
+      "SYN-0033",
+      "SYN-0062",
+      "SYN-0101",
+      "SYN-0130"
+    ]
+  },
+  "per_category_screening": {
+    "INSIDER_TRADING": {
+      "precision": 0.8462,
+      "recall": 0.6471,
+      "f1": 0.7333,
+      "support": 17
+    },
+    "MARKET_MANIPULATION": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889,
+      "support": 8
+    },
+    "FRAUD": {
+      "precision": 0.8182,
+      "recall": 0.6923,
+      "f1": 0.75,
+      "support": 13
+    },
+    "CONFIDENTIALITY_BREACH": {
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6,
+      "support": 12
+    },
+    "CONTROL_EVASION": {
+      "precision": 0.6111,
+      "recall": 0.8462,
+      "f1": 0.7097,
+      "support": 13
+    },
+    "BRIBERY_CONFLICT_OF_INTEREST": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "support": 8
+    },
+    "OFF_CHANNEL_COMMUNICATION": {
+      "precision": 0.8182,
+      "recall": 1.0,
+      "f1": 0.9,
+      "support": 9
+    }
+  },
+  "avg_latency_ms": 1.43,
+  "avg_cost_usd_per_email": 0.00195175,
+  "caveat": "Synthetic dataset authored by the same team that wrote the mock rules; MOCK-mode metrics measure the rule simulator, not a language model, and say nothing about real-world performance. Not validated for regulatory use.",
+  "costs": {
+    "mode": "MOCK",
+    "pricing": {
+      "slm": {
+        "model": "llama3.2:latest",
+        "input_per_m": 0.1,
+        "output_per_m": 0.4
+      },
+      "llm": {
+        "model": "qwen3:8b",
+        "input_per_m": 2.0,
+        "output_per_m": 8.0
+      },
+      "note": "Configured list prices (USD per 1M tokens) from environment variables; verify against your provider."
+    },
+    "optimized": {
+      "label": "Architecture B - SLM screening + selective specialised agents",
+      "cost_basis": "simulated_estimate (MOCK mode: token counts estimated from text length; no real spend)",
+      "emails": 141,
+      "slm": {
+        "invocations": 141,
+        "successful": 141,
+        "failed_attempts": 0,
+        "input_tokens": 102656,
+        "output_tokens": 8887,
+        "cost_usd": 0.01382,
+        "avg_latency_ms": 0.307,
+        "usage_sources": {
+          "simulated_estimate": 141
+        },
+        "models": [
+          "mock-slm-lexical-v1"
+        ]
+      },
+      "llm_agents": {
+        "invocations": 78,
+        "successful": 78,
+        "failed_attempts": 0,
+        "input_tokens": 57912,
+        "output_tokens": 18194,
+        "cost_usd": 0.261376,
+        "avg_latency_ms": 0.152,
+        "usage_sources": {
+          "simulated_estimate": 78
+        },
+        "models": [
+          "mock-investigator-rules-v1"
+        ]
+      },
+      "per_agent": {
+        "BriberyConflictInvestigator": {
+          "invocations": 8,
+          "successful": 8,
+          "failed_attempts": 0,
+          "input_tokens": 5628,
+          "output_tokens": 1946,
+          "cost_usd": 0.026824,
+          "avg_latency_ms": 0.11,
+          "usage_sources": {
+            "simulated_estimate": 8
+          },
+          "models": [
+            "mock-investigator-rules-v1"
+          ]
+        },
+        "ConfidentialityInvestigator": {
+          "invocations": 8,
+          "successful": 8,
+          "failed_attempts": 0,
+          "input_tokens": 5608,
+          "output_tokens": 1884,
+          "cost_usd": 0.026288,
+          "avg_latency_ms": 0.122,
+          "usage_sources": {
+            "simulated_estimate": 8
+          },
+          "models": [
+            "mock-investigator-rules-v1"
+          ]
+        },
+        "ControlEvasionInvestigator": {
+          "invocations": 28,
+          "successful": 28,
+          "failed_attempts": 0,
+          "input_tokens": 21432,
+          "output_tokens": 6005,
+          "cost_usd": 0.090904,
+          "avg_latency_ms": 0.166,
+          "usage_sources": {
+            "simulated_estimate": 28
+          },
+          "models": [
+            "mock-investigator-rules-v1"
+          ]
+        },
+        "FraudInvestigator": {
+          "invocations": 11,
+          "successful": 11,
+          "failed_attempts": 0,
+          "input_tokens": 8169,
+          "output_tokens": 2386,
+          "cost_usd": 0.035426,
+          "avg_latency_ms": 0.175,
+          "usage_sources": {
+            "simulated_estimate": 11
+          },
+          "models": [
+            "mock-investigator-rules-v1"
+          ]
+        },
+        "InsiderTradingInvestigator": {
+          "invocations": 13,
+          "successful": 13,
+          "failed_attempts": 0,
+          "input_tokens": 9834,
+          "output_tokens": 3559,
+          "cost_usd": 0.04814,
+          "avg_latency_ms": 0.156,
+          "usage_sources": {
+            "simulated_estimate": 13
+          },
+          "models": [
+            "mock-investigator-rules-v1"
+          ]
+        },
+        "MarketAbuseInvestigator": {
+          "invocations": 10,
+          "successful": 10,
+          "failed_attempts": 0,
+          "input_tokens": 7241,
+          "output_tokens": 2414,
+          "cost_usd": 0.033794,
+          "avg_latency_ms": 0.138,
+          "usage_sources": {
+            "simulated_estimate": 10
+          },
+          "models": [
+            "mock-investigator-rules-v1"
+          ]
+        }
+      },
+      "total_cost_usd": 0.275196,
+      "cost_per_email_usd": 0.00195174
+    },
+    "baseline": {
+      "label": "Architecture A - every email sent to the large LLM (HYPOTHETICAL ESTIMATE)",
+      "cost_basis": "hypothetical_estimate: (prompt overhead + estimated email tokens) input and fixed output per email at LLM prices; no calls made",
+      "emails": 141,
+      "llm_invocations": 141,
+      "input_tokens": 99739,
+      "output_tokens": 63450,
+      "assumptions": {
+        "prompt_overhead_tokens": 650,
+        "output_tokens_per_email": 450
+      },
+      "total_cost_usd": 0.707078,
+      "cost_per_email_usd": 0.00501474
+    },
+    "comparison": {
+      "cost_reduction_pct": 61.08,
+      "formula": "(baseline - optimized) / baseline x 100",
+      "emails_bypassing_llm": 75,
+      "bypass_pct": 53.19,
+      "llm_invocations_avoided": 75,
+      "caveat": "Optimized figure is from recorded invocations (simulated in MOCK). Baseline is a modelled estimate, not measured."
+    },
+    "all_time_including_reruns": {
+      "invocations": 219,
+      "cost_usd": 0.275196
+    }
+  }
+}

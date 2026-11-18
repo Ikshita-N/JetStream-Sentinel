@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+body { font-feature-settings: "tnum" 1; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+mark.ev-direct { background: #fecaca; color: #7f1d1d; border-bottom: 2px solid #dc2626; padding: 0 2px; border-radius: 2px; }
+mark.ev-circ { background: #fde68a; color: #78350f; border-bottom: 2px solid #d97706; padding: 0 2px; border-radius: 2px; }
+mark.ev-active { outline: 2px solid #0d9488; }

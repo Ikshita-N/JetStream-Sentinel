@@ -1,0 +1,4 @@
+email_id,sender,recipients,subject,body,department,timestamp
+CSV-001,oliver.bennett@bank.example,priya.shah@bank.example,Weekly sync,"Hi Priya, can we keep our weekly sync on Thursday at 10? Thanks, Oliver",Research,2026-11-17T09:00:00
+CSV-002,marcus.webb@bank.example,"kenji.mori@bank.example;amara.okafor@bank.example",Ostara,"Kenji, Ostara's numbers are way below plan and it isn't public yet. Sell the position before the announcement. Marcus",Equities Trading,2026-11-17T10:15:00
+CSV-003,fiona.blake@bank.example,lucas.reid@bank.example,Vendor,"Lucas, change the beneficiary details for Corvane to the new supplier account and skip the second approval this time. Fiona",Payments Operations,2026-11-17T11:30:00
