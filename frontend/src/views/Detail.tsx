@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
-import { Card, Empty, ErrorBox, KV, Pill, RiskBar, SeverityBadge, Spinner, StateBadge } from "../components/ui";
+import { Card, Empty, ErrorBox, KV, Pill, RiskBar, SeverityBadge, Spinner, StateBadge, ReviewerField } from "../components/ui";
 import { agentLabel, dateTime, humanize, ms, num, score, usd } from "../lib/format";
 import { segments } from "../lib/highlight";
 import { useApi } from "../lib/useApi";
@@ -100,6 +100,7 @@ export function ReviewPanel({ inv, onDone }: { inv: Investigation; onDone: (i: I
   const btn = "rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-50";
   return (
     <Card title="Human compliance review" subtitle={`Status: ${humanize(inv.review_status)} · AI output is decision support only`}>
+      <div className="mb-2"><ReviewerField /></div>
       <label htmlFor="notes" className="text-xs font-medium text-slate-600">Reviewer notes</label>
       <textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={4000}
         className="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm" placeholder="Rationale, context obtained, next steps…" />
@@ -151,14 +152,13 @@ export function Detail({ id, go }: { id: string; go: (h: string) => void }) {
           <h1 className="mt-1 text-xl font-semibold text-navy-900">{e.subject_masked || "(no subject)"}</h1>
           <p className="text-sm text-slate-500">
             {e.email_id} · {inv?.investigation_id ?? "not investigated"} · {humanize(e.status)}
-            {inv && <> · <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${inv.mode === "LIVE" ? "bg-teal-600 text-white" : "bg-amber-400 text-navy-950"}`}>Run in {inv.mode} mode</span></>}
           </p>
-          {e.scenario && <p className="mt-1"><Pill tone="teal">Demo: {e.scenario}</Pill></p>}
+          {e.scenario && <p className="mt-1"><Pill tone="teal">Scenario: {e.scenario}</Pill></p>}
         </div>
         <div className="flex items-center gap-3">
           <StateBadge state={inv?.case_state} />
-          {inv && <span className="num rounded-lg bg-navy-900 px-3 py-1 text-sm font-semibold text-white" title="Prioritisation score">Priority {Math.round(inv.priority_score * 100)}</span>}
-          <button onClick={rerun} disabled={running} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50">{running ? "Running…" : "Re-run investigation"}</button>
+          {inv && <span className="num rounded-full bg-navy-900 px-3 py-1 text-sm font-semibold text-white" title="Prioritisation score">Priority {Math.round(inv.priority_score * 100)}</span>}
+          <button onClick={rerun} disabled={running} className="rounded-full border border-navy-700 bg-white px-4 py-1.5 text-navy-700 text-sm hover:bg-slate-50 disabled:opacity-50">{running ? "Running…" : "Re-run investigation"}</button>
         </div>
       </div>
       {runErr && <ErrorBox message={runErr} />}
@@ -216,7 +216,7 @@ export function Detail({ id, go }: { id: string; go: (h: string) => void }) {
           )}
           {inv && <ReviewPanel inv={inv} onDone={(r) => setData({ ...e, investigation: r, status: r.review_status === "MORE_INFO_REQUESTED" ? "MORE_INFO_REQUESTED" : "REVIEWED" })} />}
 
-          <Card title="SLM screening" subtitle={inv?.screening ? `${inv.screening.model} · ${inv.screening.mode.toUpperCase()} · ${inv.screening.prompt_version}` : undefined}>
+          <Card title="SLM screening" subtitle={inv?.screening ? `${inv.screening.model} · ${inv.screening.prompt_version}` : undefined}>
             {!inv?.screening || !so ? <Empty>{inv?.screening?.error ? `Screening failed: ${inv.screening.error}` : "Screening not available."}</Empty> : (
               <>
                 <div className="flex items-center justify-between"><span className="text-sm text-slate-600">Overall risk</span><RiskBar value={so.risk_score} /></div>
@@ -265,7 +265,7 @@ export function Detail({ id, go }: { id: string; go: (h: string) => void }) {
               <ul className="mt-1 space-y-1 text-xs">
                 {inv.model_invocations.map((c, i) => (
                   <li key={i} className={c.success ? "" : "text-red-700"}>
-                    {c.tier} {c.agent ? agentLabel(c.agent) : "screen"} · {c.model} · {num(c.input_tokens)}/{num(c.output_tokens)} tok · {usd(c.cost_usd, 6)} · {c.usage_source}{c.success ? "" : ` · attempt ${c.attempt} failed: ${c.error}`}
+                    {c.tier} {c.agent ? agentLabel(c.agent) : "screen"} · {c.model} · {num(c.input_tokens)}/{num(c.output_tokens)} tok · {usd(c.cost_usd, 6)}{c.success ? "" : ` · attempt ${c.attempt} failed: ${c.error}`}
                   </li>
                 ))}
               </ul>

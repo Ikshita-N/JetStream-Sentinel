@@ -9,4 +9,4 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$ro
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\frontend'; npm.cmd run dev"
 Start-Sleep -Seconds 6
 Start-Process "http://localhost:5173"
-Write-Host "Backend: http://127.0.0.1:8000/docs   Frontend: http://localhost:5173   (access code: jetstream-demo)"
+Write-Host "Backend: http://127.0.0.1:8000/docs   Frontend: http://localhost:5173"

@@ -7,6 +7,7 @@ os.environ["SEED_ON_STARTUP"] = "true"
 os.environ["AUTO_PROCESS_SEED"] = "true"
 os.environ["QA_SAMPLE_RATE"] = "0.10"
 os.environ["USE_PRESIDIO"] = "false"
+os.environ["DEMO_ACCESS_TOKEN"] = ""
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import pytest

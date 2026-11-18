@@ -51,6 +51,22 @@ FIRST_NAMES = {
     "marcus", "felix", "jasper", "rupert", "hugo", "sebastian", "dominic", "gavin",
     "declan", "rory", "fergus", "angus", "hamish", "duncan", "alastair", "malcolm",
     "deepak", "sanjay", "anil", "sunita", "anjali", "kavya", "neha", "pooja",
+    # common short forms and additional given names
+    "dan", "danny", "sam", "sammy", "steve", "stevie", "pam", "alan", "allan", "dana", "elise", "eliza",
+    "sophie", "harold", "arne", "ingrid", "karl", "carl", "nick", "mike", "chris", "matt", "tom",
+    "tim", "jim", "jimmy", "joe", "joey", "ben", "alex", "andy", "tony", "rob", "bob", "bobby", "greg",
+    "jeff", "jen", "jenny", "kate", "katie", "liz", "beth", "meg", "sue", "deb", "debbie", "cathy",
+    "kathy", "julie", "julia", "diana", "diane", "denise", "janet", "joan", "joyce", "judith", "judy",
+    "gloria", "teresa", "doris", "irene", "evelyn", "marie", "louise", "martha", "carolyn", "christine",
+    "rachel", "heather", "nicole", "natalie", "brenda", "pamela", "kelly", "erin", "alison", "allison",
+    "roger", "walter", "wayne", "ralph", "louis", "russell", "philip", "phillip", "bruce", "eugene",
+    "howard", "fred", "frederick", "albert", "ernest", "leonard", "stanley", "douglas", "gordon", "keith",
+    "trevor", "derek", "colin", "clive", "barry", "terry", "glen", "glenn", "craig", "shane", "dean",
+    "victor", "vincent", "raymond", "harvey", "elliot", "elliott", "miles", "owen", "evan", "ian",
+    "noel", "quentin", "reginald", "seth", "travis", "warren", "wesley", "brett", "lance", "luke",
+    "mason", "logan", "caleb", "dylan", "aidan", "gabriel", "isaac", "julian", "levi", "nolan",
+    "abigail", "madison", "lily", "nora", "stella", "hazel", "violet", "aurora", "penelope",
+    "claudia", "monica", "veronica", "vanessa", "sabrina", "lauren", "megan", "brooke", "paige",
 }
 NOT_NAMES = {
     "team", "all", "everyone", "both", "there", "folks", "guys", "again", "monday", "tuesday",
@@ -59,6 +75,9 @@ NOT_NAMES = {
     "treasury", "finance", "risk", "operations", "desk", "board", "audit", "group", "bank",
     "the", "and", "for", "regards", "thanks", "best", "kind", "many", "cheers", "hi",
     "hello", "dear", "hey", "please", "note", "re", "fw", "fwd", "ok", "sure", "yes", "no",
+    "following", "as", "just", "quick", "hope", "further", "per", "attached", "apologies", "sorry", "good",
+    "morning", "afternoon", "evening", "welcome", "congratulations", "update", "reminder", "fyi", "urgent",
+    "if", "when", "we", "i", "you", "our", "your", "this", "that", "there", "here", "regarding", "re:", "subject",
 }
 
 # ----------------------------------------------------------------------------- patterns
@@ -85,7 +104,10 @@ RE_ADDRESS = re.compile(
 RE_POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b")
 RE_TITLE_NAME = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+([A-Z][a-z]+(?:[\s-][A-Z][a-z]+)?)")
 RE_GREETING = re.compile(
-    r"(?m)(?:^|\b)(?:Hi|Hello|Dear|Hey|Thanks|Thank you|Cheers|Regards|Best|Kind regards|Many thanks)[,]?\s+([A-Z][a-z]{1,20})(?:[ ]+([A-Z][a-z]{1,20}))?\b"
+    # salutations: name must be on the same line ("Hi,\n\nFollowing..." is not a name);
+    # sign-offs: the name may be on the next line ("Thanks,\nJohn")
+    r"(?m)(?:^|\b)(?:(?:Hi|Hello|Dear|Hey)[,]?[ \t]+|(?:Thanks|Thank you|Cheers|Regards|Best|Best regards|Kind regards|Many thanks)[,]?\s+)"
+    r"([A-Z][a-z]{1,20})(?:[ ]+([A-Z][a-z]{1,20}))?\b"
 )
 RE_SIGNOFF = re.compile(r"(?m)^[ \t]*[-–—]?[ \t]*([A-Z][a-z]{1,20})(?:[ ]+([A-Z][a-z]{1,20}))?[ \t]*$")
 RE_CAP_SEQ = re.compile(r"\b([A-Z][a-z]{1,20})\b(?=(?:[ ]+([A-Z][a-z]{1,20}(?:-[A-Z][a-z]{1,20})?)\b)?)")
@@ -144,6 +166,7 @@ class MaskResult:
     privacy_gate_passed: bool
     residual_findings: List[str]
     detectors_used: List[str]
+    spans: Dict[str, List[Dict[str, object]]] = field(default_factory=dict)
 
 
 class _CaseMapper:
@@ -195,10 +218,17 @@ class PIIMasker:
         self.presidio_status = "disabled"
         if use_presidio:
             try:  # optional dependency
-                from presidio_analyzer import AnalyzerEngine  # type: ignore
+                import os
 
-                self._presidio = AnalyzerEngine()
-                self.presidio_status = "active"
+                from presidio_analyzer import AnalyzerEngine  # type: ignore
+                from presidio_analyzer.nlp_engine import NlpEngineProvider  # type: ignore
+
+                model = os.getenv("PRESIDIO_SPACY_MODEL", "en_core_web_sm")
+                nlp = NlpEngineProvider(nlp_configuration={
+                    "nlp_engine_name": "spacy", "models": [{"lang_code": "en", "model_name": model}],
+                }).create_engine()
+                self._presidio = AnalyzerEngine(nlp_engine=nlp, supported_languages=["en"])
+                self.presidio_status = f"active (spaCy {model}) + regex/heuristics"
             except Exception as exc:  # pragma: no cover - environment dependent
                 self.presidio_status = f"unavailable ({type(exc).__name__}); regex fallback active"
                 logger.info("Presidio unavailable, using regex/heuristic PII detection")
@@ -254,10 +284,14 @@ class PIIMasker:
         for m in RE_CAP_SEQ.finditer(text):
             first = m.group(1)
             fl = first.lower()
+            second = m.group(2)
             if fl in FIRST_NAMES or fl in known_names:
-                second = m.group(2)
                 end = m.end(2) if second and second.lower() not in NOT_NAMES else m.end(1)
                 spans.append(Span(m.start(1), end, "PERSON", text[m.start(1):end], "heuristic-lexicon"))
+            elif second and second.lower() in known_names and fl not in NOT_NAMES:
+                # e.g. "Arne Sorensen" when "Sorensen" is a known surname from the headers:
+                # a different person in the same family gets their own placeholder.
+                spans.append(Span(m.start(1), m.end(2), "PERSON", text[m.start(1):m.end(2)], "heuristic-known-surname"))
         return spans
 
     def _presidio_spans(self, text: str) -> List[Span]:
@@ -284,24 +318,36 @@ class PIIMasker:
             chosen.append(s)
         return sorted(chosen, key=lambda s: s.start)
 
-    def _mask_text(self, text: str, mapper: _CaseMapper, known: Dict[str, None]) -> str:
+    def _mask_text(self, text: str, mapper: _CaseMapper, known: Dict[str, None],
+                   collector: Optional[List[Dict[str, object]]] = None) -> str:
+        """Mask one field. If `collector` is given, appends the masked spans as offsets into the
+        ORIGINAL text ({start, end, entity_type, placeholder, detector}) - never the raw values."""
         if not text:
             return text
         spans = self._regex_spans(text, known) + self._presidio_spans(text)
         # do not re-mask existing placeholder tokens
         protected = [(m.start(), m.end()) for m in RE_PLACEHOLDER.finditer(text)]
         spans = [s for s in spans if not any(s.start < e and s.end > b for b, e in protected)]
+        chosen = self._resolve(spans)
+        assigned = [(s, mapper.placeholder(s.kind, s.value, s.detector)) for s in chosen]
+        # alias pass (on the original text): lone first names / surnames of people already
+        # identified in this case resolve to the same placeholder
+        taken = [(s.start, s.end) for s, _ in assigned] + protected
+        for m in RE_CAP_WORD.finditer(text):
+            ph = mapper.person_alias.get(m.group(0).lower())
+            if ph and not any(m.start() < e and m.end() > b for b, e in taken):
+                assigned.append((Span(m.start(), m.end(), "PERSON", m.group(0), "alias"), ph))
+        assigned.sort(key=lambda t: t[0].start)
         out, last = [], 0
-        for s in self._resolve(spans):
+        for s, ph in assigned:
             out.append(text[last:s.start])
-            out.append(mapper.placeholder(s.kind, s.value, s.detector))
+            out.append(ph)
             last = s.end
+            if collector is not None:
+                collector.append({"start": s.start, "end": s.end, "entity_type": PLACEHOLDER_TYPE.get(s.kind, s.kind),
+                                  "placeholder": ph, "detector": s.detector})
         out.append(text[last:])
-        masked = "".join(out)
-        # alias pass: lone first names / surnames of people already identified in this case
-        def _alias(m: "re.Match") -> str:
-            return mapper.person_alias.get(m.group(0).lower(), m.group(0))
-        return RE_CAP_WORD.sub(_alias, masked)
+        return "".join(out)
 
     @staticmethod
     def _names_from_address(addr: str) -> List[str]:
@@ -315,7 +361,21 @@ class PIIMasker:
     ) -> MaskResult:
         mapper = _CaseMapper()
         known: Dict[str, None] = {}
-        # Pre-register people derived from address local-parts (relationship preservation)
+        # Pre-register people from header display names ("Jane Doe <jd@x>") and address
+        # local-parts (relationship preservation across header and body).
+        import email.utils as _eu
+
+        for raw in [sender] + list(recipients):
+            disp, _a = _eu.parseaddr(raw or "")
+            tokens = [t.strip(".,'\"") for t in re.split(r"\s+", disp.strip()) if t.strip(".,'\"")]
+            tokens = [t for t in tokens if re.fullmatch(r"[A-Z][A-Za-z'\-]{1,30}", t)]
+            if tokens and tokens[0].lower() not in NOT_NAMES:
+                mapper.placeholder("PERSON", " ".join(tokens), "header-display-name")
+                for t in tokens:
+                    for piece in t.split("-"):
+                        if len(piece) > 2 and piece.lower() not in NOT_NAMES:
+                            known[piece.lower()] = None
+                            mapper.person_alias.setdefault(piece.lower(), mapper.person_alias[" ".join(tokens).lower()])
         for addr in [sender] + list(recipients):
             names = self._names_from_address(addr or "")
             if len(names) >= 2 and names[0].lower() not in NOT_NAMES:
@@ -324,10 +384,14 @@ class PIIMasker:
                 for n in names[:2]:
                     known[n.lower()] = None
 
-        masked_sender = self._mask_text(sender or "", mapper, known)
-        masked_recipients = [self._mask_text(r, mapper, known) for r in recipients]
-        masked_subject = self._mask_text(subject or "", mapper, known)
-        masked_body = self._mask_text(body or "", mapper, known)
+        span_map: Dict[str, List[Dict[str, object]]] = {"sender": [], "subject": [], "body": []}
+        masked_sender = self._mask_text(sender or "", mapper, known, span_map["sender"])
+        masked_recipients = []
+        for i, r in enumerate(recipients):
+            span_map[f"recipient_{i}"] = []
+            masked_recipients.append(self._mask_text(r, mapper, known, span_map[f"recipient_{i}"]))
+        masked_subject = self._mask_text(subject or "", mapper, known, span_map["subject"])
+        masked_body = self._mask_text(body or "", mapper, known, span_map["body"])
 
         residual = self.residual_scan(" ".join([masked_sender, masked_subject, masked_body] + masked_recipients))
         counts: Dict[str, int] = {}
@@ -346,6 +410,7 @@ class PIIMasker:
             privacy_gate_passed=not residual,
             residual_findings=residual,
             detectors_used=detectors,
+            spans=span_map,
         )
 
     @staticmethod

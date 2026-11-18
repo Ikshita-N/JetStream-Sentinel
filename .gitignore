@@ -10,3 +10,10 @@ frontend/dist/
 .DS_Store
 .claude/
 *.log
+
+# Real / customer data must never be committed
+*.eml
+*.zip
+data/real/
+backend/data/real/
+backend/data/imports/

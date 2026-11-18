@@ -1,7 +1,7 @@
 # Three-minute leadership demo
 
 **Setup (before the room fills):**
-* Run `.\scripts\start.ps1 -Mock` and sign in with the access code `jetstream-demo`.
+* Run `.\scripts\start.ps1` (the app opens directly, no sign-in).
 * Open the Overview page.
 * To start fresh: stop the backend, delete `backend\data\*.db*`, then restart.
 
@@ -10,7 +10,7 @@ Say "mock mode" out loud: the amber banner shows it, and honesty buys credibilit
 ---
 
 ### 0:00 – 0:25 · The problem
-> "Banks monitor millions of internal emails for insider dealing, fraud and control breaches. Keyword rules bury analysts in false positives. Sending every email to a frontier LLM is expensive. And no one wants an AI deciding who is guilty. JetStream Sentinel is a triage-and-investigate pipeline. It uses a small model for everything, specialist agents only where needed, and a human for every decision."
+> "Banks monitor millions of internal emails for insider dealing, fraud and control breaches. Keyword rules bury analysts in false positives. Sending every email to a frontier LLM is expensive. And no one wants an AI deciding who is guilty. InterCom is a triage-and-investigate pipeline. It uses a small model for everything, specialist agents only where needed, and a human for every decision."
 
 ### 0:25 – 0:55 · Overview: the economics
 Point to the four top tiles.

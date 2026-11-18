@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { session } from "../api";
 import { humanize } from "../lib/format";
 
 export function Card({ title, subtitle, children, actions, className = "" }: { title?: ReactNode; subtitle?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
@@ -116,4 +117,14 @@ export function KV({ k, v }: { k: ReactNode; v: ReactNode }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-6 text-center text-sm text-slate-500">{children}</p>;
+}
+
+export function ReviewerField() {
+  const [name, setName] = useState(session.reviewer);
+  return (
+    <label className="block text-xs font-medium text-slate-600">Reviewer name
+      <input value={name} maxLength={64} onChange={(e) => { setName(e.target.value); session.setReviewer(e.target.value); }}
+        className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+    </label>
+  );
 }

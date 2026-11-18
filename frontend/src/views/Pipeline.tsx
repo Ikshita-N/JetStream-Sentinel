@@ -29,7 +29,6 @@ export function Pipeline() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold text-navy-900">Architecture &amp; observability</h1>
-        <p className="text-sm text-slate-500">{si.mode_note}</p>
       </div>
 
       <Card title="Pipeline stages" subtitle="Average measured duration per stage across all recorded events">
@@ -49,13 +48,10 @@ export function Pipeline() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Models" subtitle={`Mode: ${si.mode}`}>
+        <Card title="Models">
           <dl>
-            <KV k="SLM in use" v={`${si.slm.model} (${si.slm.provider})`} />
-            <KV k="SLM configured for LIVE" v={si.slm.configured_live_model} />
-            <KV k="LLM in use" v={`${si.llm.model} (${si.llm.provider})`} />
-            <KV k="LLM configured for LIVE" v={si.llm.configured_live_model} />
-            <KV k="Credentials set" v={`SLM ${si.credentials.slm_key_set ? "yes" : "no"} · LLM ${si.credentials.llm_key_set ? "yes" : "no"}`} />
+            <KV k="Screening model (SLM)" v={`${si.slm.model} (${si.slm.provider})`} />
+            <KV k="Investigation model (LLM)" v={`${si.llm.model} (${si.llm.provider})`} />
             <KV k="Score calibration" v={si.calibration.calibrated ? si.calibration.name : "none (uncalibrated)"} />
             <KV k="PII engine" v={si.pii.presidio} />
           </dl>

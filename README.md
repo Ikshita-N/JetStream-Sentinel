@@ -1,10 +1,71 @@
-# JetStream Sentinel
+# InterCom
 
 **Intelligent Financial Crime Surveillance and Investigation** · Team Jet Stream · NatWest hackathon prototype
 
-JetStream Sentinel screens internal communications for possible financial misconduct cost-efficiently. A **small language model** triages every email. **Specialised LLM investigators** then look only at the emails the deterministic router selects. Every finding goes to a **human compliance reviewer**.
+InterCom screens internal communications for possible financial misconduct cost-efficiently. A **small language model** triages every email. **Specialised LLM investigators** then look only at the emails the deterministic router selects. Every finding goes to a **human compliance reviewer**.
 
 > Decision support only. AI output is an investigative lead, never a determination of guilt, a disciplinary action or a regulatory conclusion. All data is synthetic. This is an independent prototype: it is not a NatWest system or design, and it is **not production-ready or validated for regulatory use**.
+
+## Look and feel
+* **Layout:** a top navigation bar with no sidebar and no sign-in. The app opens directly on **Live investigation**.
+* **Visual style:** NatWest-*inspired* — a deep-purple brand palette, white cards on a soft lavender-grey page, and pill-shaped buttons. These are prototype choices (tokens in `frontend/tailwind.config.js`).
+* **Brand colours:** NatWest purple `#5A287D` for the header and primary actions, dark purple `#3C1053` for the top strip.
+* **Logo:** the header shows NatWest's official horizontal logo (negative/white version, `Natwest_Secondary_Horizontal_RGB_NEG.svg`, downloaded from natwest.com) beside "InterCom". It is stored at `frontend/public/brand/natwest-logo.svg`. Confirm the hackathon's rules allow its use; delete the file and the header simply omits it.
+* **Disclaimer:** the footer states this is an independent prototype.
+
+## ▶ Live investigation (start here for demos)
+The landing page (**Live investigation**) runs one pasted email through the conditional multi-agent pipeline. A React Flow graph updates from **real streamed execution state**:
+
+```
+Input → PII Masking → SLM Screening ─dismiss→ Dismissed (stop)
+                                     └escalate→ Intent Identifier ─unsupported→ Manual Triage → Human Review
+                                                                  └confidentiality→ Confidentiality Breach Agent → Judge Agent → Human Review (if required)
+```
+
+* **Agents.** Each has its own system prompt and Pydantic schema (`backend/app/flow/prompts.py`, `schemas.py`):
+  * SLM screener
+  * intent identifier
+  * Confidentiality Breach Agent
+  * independent Judge Agent (checks each of the agent's claims against the email)
+* **Model output vs application rules.** Each stage shows the AI model's output and the deterministic application rule separately. For example: screening dismisses only if risk ≤ 0.30, confidence ≥ 0.75, no injection and no strong deterministic signals; otherwise it escalates. Unsupported intents go to manual triage, never to the wrong agent.
+* **Evidence checks.** Quotes are verified against the masked text, and invented quotes are removed and counted.
+* **Masking.** Recipients are classified (same domain / external / personal webmail) *before* masking, so agents keep that context without seeing any addresses.
+* **Each node shows:** input, model output, decision rule, timings, tokens and per-run metrics. Metrics that need a labelled dataset (precision, recall, calibration) are listed separately and never fabricated.
+* **Human review.** Reviewer actions are Confirm escalation / Dismiss as false positive / Request further investigation. An explanation is required, and decisions are stored with AI–human agreement.
+* **Samples.** Five are built in: normal, confidentiality breach, unsupported category (insider tip), legitimate sensitive sharing, and prompt injection.
+* **Adding a specialist:** add an entry to `SPECIALISTS` in `backend/app/flow/engine.py` with its prompt and schema.
+
+### Confidentiality Breach knowledge base
+The Confidentiality Breach Agent is driven by [`backend/app/flow/knowledge/confidentiality_breach_kb.md`](backend/app/flow/knowledge/confidentiality_breach_kb.md), which is the single source of truth.
+
+**How the KB is used in prompts:**
+* The agent's system prompt embeds the KB **verbatim**: principles, taxonomy CB-01…CB-10, hard negatives HN-01…HN-15, the decision procedure, thread rules, scoring, worked examples, edge cases and the Appendix A/C lists. Regulatory background, evaluation guidance and the dataset mapping are left out.
+* The Judge gets sections 1, 4, 6–9 and 12, and re-runs the decision procedure independently.
+* The intent router uses the KB's scope, so insider tips and other MNPI disclosures route to this agent.
+
+**Output format:** KB Section 10 (`label` fraud/legitimate, `category`, `severity`, `confidence`, `red_flags[]` with KB indicators, `mitigating_or_context[]` with HN codes, `rationale`). It is extended with the Section 7 decision-test answers, evidence strength, missing information and a recommended outcome.
+
+**Rules enforced in code** (`apply_kb_rules`):
+* Quotes must be verbatim (P2), and a fraud label needs at least one grounded red flag.
+* Confidence below 0.5 means legitimate (9.2).
+* CB/HN codes and indicators must exist in the KB; they are parsed from the document.
+* Severity defaults from the taxonomy.
+* Unstated authorisation is treated as not authorised (14.1).
+* If the decision-test answers contradict the label, human review is forced.
+* The outcome is mapped from label + severity.
+
+**Other details:**
+* The prompt version records the KB version and hash.
+* Local models need a large context window. The KB prompt is about 12.7k tokens, so with Ollama use the `qwen3-8b-kb` variant (same weights, `num_ctx 24576`): `ollama create qwen3-8b-kb -f Modelfile` where the Modelfile contains `FROM qwen3:8b` and `PARAMETER num_ctx 24576`.
+* Samples include a KB violation (CB-01 insider tip) and its compliant counterpart (HN-01 refusal).
+* **Modes.** DEMO mode (no models configured) uses clearly labelled simulated responses. LIVE mode calls the configured models; to use OpenAI, set the hosted settings shown in `.env.example`.
+
+API: `POST /api/flow/run` streams NDJSON stage events. Also available:
+* `GET /api/flow/runs` and `GET /api/flow/runs/{id}`
+* `POST /api/flow/runs/{id}/review`
+* `GET /api/flow/samples`, `/api/flow/config`, `/api/flow/metrics`
+
+## Batch surveillance pipeline
 
 ```
 Email ingestion → PII detection & masking → SLM risk screening (multi-label)
@@ -16,8 +77,8 @@ Email ingestion → PII detection & masking → SLM risk screening (multi-label)
 
 | Area | Status |
 |---|---|
-| Ingestion: single email (UI + API), batch JSON, CSV/JSON upload, 141-email labelled seed dataset | Implemented, tested |
-| PII masking: emails, phones, accounts, IBAN, sort codes, Luhn-checked cards, NI/SSN/passport, addresses, names; consistent placeholders; separate restricted vault; privacy gate | Implemented, tested (regex/heuristics). Presidio is optional |
+| Ingestion: single email (UI + API), batch JSON, CSV/JSON upload, raw RFC-822 emails (`.eml`/`.txt`) or a `.zip` of them (threads, Cc, dates parsed), 141-email labelled seed dataset | Implemented, tested |
+| PII masking: emails, phones, accounts, IBAN, sort codes, Luhn-checked cards, NI/SSN/passport, addresses, names (incl. header display names and family members); consistent placeholders; separate restricted vault; privacy gate | Implemented, tested. Presidio + spaCy recommended for real data (`requirements-presidio.txt`) |
 | SLM screening: multi-label JSON contract, uncertainty, calibration interface, latency/tokens/cost | Implemented. MOCK is a rule simulator. LIVE uses any OpenAI-compatible small model |
 | Routing: thresholds, category→agent map, multi-agent, general review, QA sampling, prompt-injection override, fail-safe | Implemented, tested |
 | Six investigators with BaseInvestigator, evidence spans validated against masked text, abstention, retries/timeouts/malformed JSON | Implemented, tested |
@@ -36,7 +97,7 @@ cd JetStream-Sentinel
 .\scripts\start.ps1 -Mock    # opens two windows: API on :8000, UI on :5173, then your browser
 ```
 
-Sign in with any reviewer name and the access code **`jetstream-demo`**. On first start, the backend seeds and processes the synthetic dataset (about 1 second in mock mode).
+The app opens directly with no sign-in (reviewers type their name in the review panel). On first start, the backend seeds and processes the synthetic dataset (about 1 second in mock mode).
 
 Manual alternative:
 
@@ -53,7 +114,7 @@ npm.cmd run dev
 ```
 
 * UI: http://localhost:5173
-* Swagger / OpenAPI: http://127.0.0.1:8000/docs. Click **Authorize** and enter `jetstream-demo` (sent as the `X-Demo-Token` header).
+* Swagger / OpenAPI: http://127.0.0.1:8000/docs (no authentication by default; set `DEMO_ACCESS_TOKEN` in `backend/.env` to require an `X-Demo-Token` header).
 * Reset demo data: delete `backend\data\sentinel.db*` and `backend\data\pii_vault.db*`, or `POST /api/admin/reset-demo`.
 
 macOS/Linux: `./scripts/start.sh mock` after creating `backend/.venv` and running `npm install` in `frontend`.
@@ -66,7 +127,7 @@ macOS/Linux: `./scripts/start.sh mock` after creating `backend/.venv` and runnin
 | SLM | `mock-slm-lexical-v1`: deterministic weighted-pattern simulator | Configured small model, default **Ollama `qwen2.5:1.5b-instruct`** (local, ~1.5B params) |
 | Agents | `mock-investigator-rules-v1`: deterministic evidence extractor | Configured LLM, default `gpt-4.1` via OpenAI-compatible API |
 | Tokens/cost | Simulated estimates (~4 chars/token × configured price), labelled `simulated_estimate` | API-reported `usage` × configured price, labelled `api_reported` |
-| UI banner | Amber **MOCK MODE** | Teal **LIVE MODE** |
+| Visible in UI | No (by request). Mode is recorded in every run, model invocation and audit event, and returned by `/health` and `/api/system/info` | Same |
 
 Live mode **never** falls back to mock output. Provider errors are retried, recorded as failed invocations, and surfaced in the case and the audit log. Screening failure routes the email to human review (fail-safe).
 
@@ -85,7 +146,7 @@ Live mode **never** falls back to mock output. Provider errors are retried, reco
 
 **Option B: hosted investigator.** Set `LLM_BASE_URL`/`LLM_MODEL` and put your own key in `LLM_API_KEY` in `backend/.env`. Never commit it.
 
-Mock and live write to separate databases (`sentinel.db` and `sentinel_live.db`), so `-Mock` and `-Live` never mix results. The **Architecture & audit** page shows which models are in use, and each case shows the mode it ran in.
+Mock and live write to separate databases (`sentinel.db` and `sentinel_live.db`), so `-Mock` and `-Live` never mix results. The **Architecture & audit** page shows which models are in use. The mode is not displayed in the UI; it is recorded in the API and audit trail.
 
 Prices are configured, not fetched. Local inference has no per-token charge, so with Ollama the cost page applies **reference prices** for hosted equivalents to the real token counts that Ollama reports.
 
@@ -103,11 +164,24 @@ What live testing showed:
 * Agent latency is 25–75 s per call on local hardware.
 * Measured on these 5 suspicious-heavy emails, the optimised path cost **more** than the hypothetical baseline (−73%): qwen3's hidden reasoning tokens far exceed the baseline's 450-token output assumption, and 4 of 5 emails were escalated. Savings only appear when most traffic is routine.
 
+## Importing real email exports
+Real data stays on this machine. It is never committed: `.gitignore` blocks `*.eml`, `*.zip` and all databases.
+1. Install stronger name detection once:
+   * `pip install -r backend/requirements-presidio.txt`
+   * `python -m spacy download en_core_web_sm`
+2. Check masking **before** importing: `python backend/scripts/pii_audit.py path\to\emails.zip --show`
+3. Import:
+   * In the UI: **Ingest → Bulk upload** (a `.zip` of `.eml`/`.txt` files).
+   * Or by API: `POST /api/emails/upload?process=false&id_prefix=REAL-`
+4. Process: `python backend/scripts/process_pending.py --prefix REAL-` (prints progress; safe to stop and re-run).
+
+In live mode with local Ollama, even the masked text never leaves the machine. Do not point `LLM_BASE_URL` at a hosted provider for real data without the appropriate approvals.
+
 ## Tests and evaluation
 
 ```powershell
-cd backend;  .\.venv\Scripts\python.exe -m pytest -q          # 67 tests
-cd frontend; npm.cmd test -- --run; npm.cmd run build          # 11 tests + type-check/build
+cd backend;  .\.venv\Scripts\python.exe -m pytest -q          # 91 tests (incl. every investigation-flow path and KB rules)
+cd frontend; npm.cmd test -- --run; npm.cmd run build          # 16 tests + type-check/build
 cd backend;  .\.venv\Scripts\python.exe scripts\evaluate.py    # metrics -> docs\evaluation_report.json
 ```
 
@@ -160,5 +234,5 @@ docs/                  architecture, demo script, codebase state, evaluation rep
 * Heuristic name detection misses names outside its lexicon that appear without a title, greeting or address. Enable Presidio for stronger coverage.
 * SLM scores are uncalibrated. A Platt calibrator exists, but fitting it on synthetic data only demonstrates the mechanism.
 * Policy criteria (`SYN-*`) are illustrative, not real bank policies or regulation.
-* Auth is a shared demo token. There is no RBAC, SSO, encryption at rest or key management. SQLite only.
+* No authentication by default (an optional shared demo code can be enabled). There is no RBAC, SSO, encryption at rest or key management. SQLite only.
 * Thread context, attachments, cross-email patterns and trade-data correlation are out of scope.

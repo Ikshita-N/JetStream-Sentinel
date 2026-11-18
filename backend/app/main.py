@@ -1,4 +1,4 @@
-"""FastAPI application - JetStream Sentinel."""
+"""FastAPI application - InterCom."""
 from __future__ import annotations
 
 import csv
@@ -28,6 +28,7 @@ from .seed_data import build_dataset
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("sentinel.api")
+logging.getLogger("presidio-analyzer").setLevel(logging.ERROR)
 APP_VERSION = "1.0.0"
 
 
@@ -61,15 +62,18 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="JetStream Sentinel API",
+    title="InterCom API",
     version=APP_VERSION,
     description=(
         "Intelligent Financial Crime Surveillance and Investigation - hackathon prototype. "
         "Decision support only: AI output is an investigative lead, never a determination of misconduct. "
-        "All data is synthetic. Protected endpoints require header `X-Demo-Token` (demo-only access control)."
+        "All data is synthetic. No authentication by default; set DEMO_ACCESS_TOKEN to require an `X-Demo-Token` header."
     ),
     lifespan=lifespan,
 )
+from .flow.api import router as flow_router  # noqa: E402
+
+app.include_router(flow_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -78,12 +82,13 @@ app.add_middleware(
 )
 
 
-_token_header = APIKeyHeader(name="X-Demo-Token", auto_error=False, description="Demo access code (default: jetstream-demo)")
+_token_header = APIKeyHeader(name="X-Demo-Token", auto_error=False, description="Optional demo access code (only required when DEMO_ACCESS_TOKEN is set)")
 
 
 def require_token(x_demo_token: Optional[str] = Depends(_token_header)) -> None:
-    """DEMO-ONLY access control: shared token. Not suitable for production."""
-    if x_demo_token != settings.demo_access_token:
+    """Optional demo access code. Disabled when DEMO_ACCESS_TOKEN is empty (the default): the app opens directly.
+    Not production authentication."""
+    if settings.demo_access_token and x_demo_token != settings.demo_access_token:
         raise HTTPException(status_code=401, detail="Missing or invalid X-Demo-Token (demo access code)")
 
 
@@ -195,7 +200,7 @@ def system_info() -> Dict[str, Any]:
         "pii": {"presidio": get_masker().presidio_status, "vault": "separate SQLite store (pii_vault.db); never exposed via API"},
         "routing_table": CATEGORY_AGENT_MAP,
         "agents": [a.describe() for a in ALL_AGENTS],
-        "access_control": "DEMO-ONLY shared token via X-Demo-Token header",
+        "access_control": "none (open local prototype)" if not settings.demo_access_token else "optional shared demo code via X-Demo-Token header",
     }
 
 
@@ -238,12 +243,27 @@ async def _batch(db: Session, emails: List[EmailIn], process: bool, source: str,
 
 
 @app.post("/api/emails/upload", response_model=BatchResponse, tags=["emails"], dependencies=AUTH)
-async def upload(file: UploadFile = File(...), process: bool = Query(True), db: Session = Depends(get_db)) -> BatchResponse:
+async def upload(
+    file: UploadFile = File(...),
+    process: bool = Query(True),
+    id_prefix: str = Query("", max_length=16, pattern=r"^[A-Za-z0-9_\-]*$"),
+    db: Session = Depends(get_db),
+) -> BatchResponse:
+    """CSV, JSON, a raw RFC-822 email (.eml/.txt) or a .zip of .eml/.txt files."""
     raw = await file.read()
+    name = (file.filename or "").lower()
+    if name.endswith((".zip", ".eml", ".txt")):
+        if len(raw) > 50_000_000:
+            raise HTTPException(413, "File too large (max 50 MB)")
+        from .email_parser import parse_upload
+
+        parsed, perrors = parse_upload(file.filename or "upload", raw, id_prefix=id_prefix)
+        if not parsed:
+            raise HTTPException(422, {"message": "No emails could be parsed from the file", "errors": perrors[:20]})
+        return await _batch(db, parsed, process, "upload", perrors)
     if len(raw) > 5_000_000:
         raise HTTPException(413, "File too large (max 5 MB)")
     text = raw.decode("utf-8-sig", errors="replace")
-    name = (file.filename or "").lower()
     rows: List[Dict[str, Any]] = []
     try:
         if name.endswith(".json") or text.lstrip().startswith(("[", "{")):

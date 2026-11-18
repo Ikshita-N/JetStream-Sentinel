@@ -9,10 +9,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: { 950: "#060d1f", 900: "#0a1630", 800: "#0f1f42", 700: "#172b57", 600: "#22396d", 500: "#34508f" },
-        teal: { 300: "#5eead4", 400: "#2dd4bf", 500: "#14b8a6", 600: "#0d9488", 700: "#0f766e" },
+        navy: { 950: "#2b0b40", 900: "#3c1053", 800: "#4a1a66", 700: "#5a287d", 600: "#6d3a93", 500: "#8556a8" },
+        teal: { 50: "#f7f2fb", 100: "#efe4f6", 200: "#dfc9ed", 300: "#c9a6e0", 400: "#a97ccc", 500: "#8650b5", 600: "#5a287d", 700: "#4a1a66", 800: "#3c1053" },
       },
-      fontFamily: { sans: ["Inter", "Segoe UI", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["\"Segoe UI\"", "-apple-system", "BlinkMacSystemFont", "Roboto", "\"Helvetica Neue\"", "Arial", "sans-serif"] },
+      borderRadius: { xl: "0.75rem" },
     },
   },
   plugins: [],

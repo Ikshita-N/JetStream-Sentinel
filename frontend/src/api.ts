@@ -4,20 +4,21 @@ import type {
 } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
-const TOKEN_KEY = "sentinel.token";
 const REVIEWER_KEY = "sentinel.reviewer";
 
 function store(): Storage | null {
-  try { return window.sessionStorage; } catch { return null; }
+  try { return window.localStorage; } catch { return null; }
 }
 
+/** No authentication: the app opens directly. The reviewer name (for the audit trail of
+ *  human decisions) is a per-browser convenience stored locally. */
 export const session = {
-  get token(): string | null { return store()?.getItem(TOKEN_KEY) ?? null; },
-  get reviewer(): string { return store()?.getItem(REVIEWER_KEY) ?? "demo-reviewer"; },
-  set(token: string, reviewer: string) {
-    try { store()?.setItem(TOKEN_KEY, token); store()?.setItem(REVIEWER_KEY, reviewer); } catch { /* storage unavailable */ }
+  get reviewer(): string {
+    try { return store()?.getItem(REVIEWER_KEY) || "Compliance reviewer"; } catch { return "Compliance reviewer"; }
   },
-  clear() { try { store()?.removeItem(TOKEN_KEY); } catch { /* ignore */ } },
+  setReviewer(name: string) {
+    try { store()?.setItem(REVIEWER_KEY, name.trim().slice(0, 64)); } catch { /* storage unavailable */ }
+  },
 };
 
 export class ApiError extends Error {
@@ -25,7 +26,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = { "X-Demo-Token": session.token ?? "", "X-Reviewer": session.reviewer };
+  const headers: Record<string, string> = { "X-Reviewer": session.reviewer };
   if (init.body && !(init.body instanceof FormData)) headers["Content-Type"] = "application/json";
   let res: Response;
   try {

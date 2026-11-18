@@ -49,7 +49,7 @@ export function Evaluation() {
         <h1 className="text-2xl font-semibold text-navy-900">Evaluation on synthetic labels</h1>
         <p className="text-sm text-slate-500">{data.n} labelled emails · {Object.entries(data.label_distribution).map(([k, v]) => `${humanize(k)} ${v}`).join(" · ")}</p>
       </div>
-      <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"><strong>Caveat ({data.mode}):</strong> {data.caveat}</div>
+      <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"><strong>Caveat:</strong> Synthetic labelled dataset written by the project team. These metrics are not evidence of real-world performance and are not validated for regulatory use.</div>
       <div className="grid gap-4 xl:grid-cols-2">
         <Confusion m={data.screening_stage} title="Stage 1 · SLM screening + routing" />
         <Confusion m={data.case_stage} title="Stage 2 · final case state" />
@@ -65,7 +65,7 @@ export function Evaluation() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-slate-500">Avg latency {ms(data.avg_latency_ms)} · avg cost {usd(data.avg_cost_usd_per_email, 6)} per email ({data.mode === "MOCK" ? "simulated" : "recorded"}).</p>
+        <p className="mt-3 text-xs text-slate-500">Avg latency {ms(data.avg_latency_ms)} · avg cost {usd(data.avg_cost_usd_per_email, 6)} per email (estimated).</p>
       </Card>
     </div>
   );

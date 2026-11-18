@@ -6,9 +6,9 @@ import { useApi } from "../lib/useApi";
 
 const STATE_COLORS: Record<string, string> = {
   HIGH_PRIORITY_REVIEW: "#dc2626", POTENTIAL_POLICY_VIOLATION: "#ea580c", NEEDS_CONTEXT: "#d97706",
-  INSUFFICIENT_EVIDENCE: "#64748b", NO_IMMEDIATE_CONCERN: "#0d9488",
+  INSUFFICIENT_EVIDENCE: "#8c8496", NO_IMMEDIATE_CONCERN: "#3a8f5c",
 };
-const ROUTE_COLORS: Record<string, string> = { RETAIN_LOW_RISK: "#0d9488", QA_SAMPLE: "#5eead4", INVESTIGATE: "#172b57", HUMAN_REVIEW: "#d97706" };
+const ROUTE_COLORS: Record<string, string> = { RETAIN_LOW_RISK: "#a97ccc", QA_SAMPLE: "#dfc9ed", INVESTIGATE: "#5a287d", HUMAN_REVIEW: "#d97706" };
 
 export function Overview({ go }: { go: (hash: string) => void }) {
   const { data: m, error, loading, reload } = useApi(api.metrics);
@@ -23,9 +23,9 @@ export function Overview({ go }: { go: (hash: string) => void }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-navy-900">Executive overview</h1>
-          <p className="text-sm text-slate-500">All figures computed live from stored pipeline records ({m.mode === "MOCK" ? "simulated model responses" : "live model responses"}).</p>
+          <p className="text-sm text-slate-500">All figures computed from stored pipeline records.</p>
         </div>
-        <button onClick={reload} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50">Refresh</button>
+        <button onClick={reload} className="rounded-full border border-navy-700 bg-white px-4 py-1.5 text-navy-700 text-sm hover:bg-slate-50">Refresh</button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -37,7 +37,7 @@ export function Overview({ go }: { go: (hash: string) => void }) {
           <Stat label="Awaiting human review" value={num(m.awaiting_review)} hint={`${m.reviewed} reviewed · open queue →`} tone="amber" />
         </button>
         <Stat label="Avg processing latency" value={ms(m.avg_processing_latency_ms)} hint="end-to-end per email" />
-        <Stat label="Estimated model cost" value={usd(m.estimated_cost_usd)} hint={m.mode === "MOCK" ? "simulated estimate, no real spend" : "API-reported usage × configured price"} />
+        <Stat label="Estimated model cost" value={usd(m.estimated_cost_usd)} hint="estimated: token counts × configured prices" />
         <button onClick={() => go("#/costs")} className="text-left">
           <Stat label="Est. saving vs LLM-only" value={pct(m.cost_reduction_pct)} hint={`baseline ${usd(m.baseline_cost_usd)} is hypothetical →`} tone="teal" />
         </button>
@@ -78,7 +78,7 @@ export function Overview({ go }: { go: (hash: string) => void }) {
                 <XAxis type="number" allowDecimals={false} fontSize={11} />
                 <YAxis type="category" dataKey="name" width={140} fontSize={10} />
                 <Tooltip />
-                <Bar dataKey="value" name="Cases" fill="#14b8a6" />
+                <Bar dataKey="value" name="Cases" fill="#8650b5" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -94,7 +94,7 @@ export function Overview({ go }: { go: (hash: string) => void }) {
                 <XAxis dataKey="bucket" fontSize={10} />
                 <YAxis allowDecimals={false} fontSize={11} />
                 <Tooltip />
-                <Bar dataKey="count" name="Emails" fill="#22396d" />
+                <Bar dataKey="count" name="Emails" fill="#5a287d" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -108,7 +108,7 @@ export function Overview({ go }: { go: (hash: string) => void }) {
                 <YAxis allowDecimals={false} fontSize={11} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line dataKey="processed" stroke="#22396d" strokeWidth={2} dot={false} name="Processed" />
+                <Line dataKey="processed" stroke="#5a287d" strokeWidth={2} dot={false} name="Processed" />
                 <Line dataKey="escalated" stroke="#d97706" strokeWidth={2} dot={false} name="Escalated" />
                 <Line dataKey="concerns" stroke="#dc2626" strokeWidth={2} dot={false} name="Potential violations" />
               </LineChart>

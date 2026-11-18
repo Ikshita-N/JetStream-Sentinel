@@ -68,7 +68,7 @@ export function Ingest({ go }: { go: (h: string) => void }) {
               <label className="text-xs font-medium text-slate-600">Department<input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className={field} /></label>
             </div>
             <label className="block text-xs font-medium text-slate-600">Body<textarea required rows={8} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className={field} /></label>
-            <button disabled={busy} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50">{busy ? "Masking, screening, investigating…" : "Submit and run pipeline"}</button>
+            <button disabled={busy} className="rounded-full bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50">{busy ? "Masking, screening, investigating…" : "Submit and run pipeline"}</button>
           </form>
           <div aria-live="polite" className="mt-3">
             {err && <ErrorBox message={err} />}
@@ -82,10 +82,10 @@ export function Ingest({ go }: { go: (h: string) => void }) {
             )}
           </div>
         </Card>
-        <Card title="Bulk upload (CSV or JSON)" subtitle="Columns/fields: sender, recipients (comma or ; separated), subject, body, optional email_id, timestamp, thread_id, department">
-          <input type="file" accept=".csv,.json,application/json,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Choose CSV or JSON file" className="text-sm" />
+        <Card title="Bulk upload" subtitle="CSV/JSON (sender, recipients, subject, body, optional email_id, timestamp, thread_id, department), raw emails (.eml/.txt), or a .zip of raw emails">
+          <input type="file" accept=".csv,.json,.eml,.txt,.zip,application/json,text/csv,application/zip,message/rfc822" onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Choose CSV, JSON, EML, TXT or ZIP file" className="text-sm" />
           <div className="mt-3 flex gap-2">
-            <button disabled={!file || batchBusy} onClick={upload} className="rounded-lg bg-navy-800 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-700 disabled:opacity-50">{batchBusy ? "Processing batch…" : "Upload and process"}</button>
+            <button disabled={!file || batchBusy} onClick={upload} className="rounded-full bg-navy-800 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-700 disabled:opacity-50">{batchBusy ? "Processing batch…" : "Upload and process"}</button>
             <a href="/sample_upload.csv" download className="self-center text-sm text-teal-700 hover:underline">Download sample CSV</a>
           </div>
           <div aria-live="polite" className="mt-3">

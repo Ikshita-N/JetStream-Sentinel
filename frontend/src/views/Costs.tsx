@@ -25,7 +25,7 @@ export function Costs() {
         <p className="text-sm text-slate-500">Architecture A sends every email to a large LLM. Architecture B screens every email with a small model and invokes specialised agents only where routing requires.</p>
       </div>
       <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-        <strong>Basis:</strong> Architecture B figure is <em>{o.cost_basis}</em>. Architecture A is a <em>hypothetical estimate</em> — no baseline calls were made. {c.comparison.caveat}
+        <strong>Basis:</strong> Architecture B is estimated from recorded token counts × configured prices. Architecture A is a <em>hypothetical estimate</em> — no baseline calls were made.
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Optimised cost (B)" value={usd(o.total_cost_usd)} hint={`${usd(o.cost_per_email_usd, 6)} per email`} tone="teal" />
@@ -43,8 +43,8 @@ export function Costs() {
                 <YAxis fontSize={11} tickFormatter={(v: number) => `$${v.toFixed(2)}`} />
                 <Tooltip formatter={(v: number) => usd(v, 6)} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="SLM" stackId="a" fill="#14b8a6" name="SLM screening" />
-                <Bar dataKey="LLM" stackId="a" fill="#172b57" name="Large LLM" />
+                <Bar dataKey="SLM" stackId="a" fill="#a97ccc" name="SLM screening" />
+                <Bar dataKey="LLM" stackId="a" fill="#3c1053" name="Large LLM" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -58,8 +58,8 @@ export function Costs() {
                 <YAxis fontSize={11} allowDecimals={false} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="SLM calls" fill="#14b8a6" />
-                <Bar dataKey="LLM calls" fill="#172b57" />
+                <Bar dataKey="SLM calls" fill="#a97ccc" />
+                <Bar dataKey="LLM calls" fill="#3c1053" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -73,7 +73,6 @@ export function Costs() {
             <KV k="Output tokens" v={num(o.slm.output_tokens)} />
             <KV k="Cost" v={usd(o.slm.cost_usd, 6)} />
             <KV k="Avg latency" v={o.slm.avg_latency_ms === null ? "—" : `${o.slm.avg_latency_ms} ms`} />
-            <KV k="Usage source" v={Object.entries(o.slm.usage_sources).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"} />
           </dl>
         </Card>
         <Card title="Stage: specialised LLM agents" subtitle={o.llm_agents.models.join(", ") || "none invoked"}>

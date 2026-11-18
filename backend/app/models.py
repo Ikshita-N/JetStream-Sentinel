@@ -131,6 +131,39 @@ class Review(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class FlowRun(Base):
+    """One execution of the interactive investigation flow. Masked content only."""
+
+    __tablename__ = "flow_runs"
+
+    run_id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(8))
+    channel: Mapped[str] = mapped_column(String(16), default="email")
+    status: Mapped[str] = mapped_column(String(24), default="RUNNING")
+    subject_masked: Mapped[str] = mapped_column(Text, default="")
+    sender_masked: Mapped[str] = mapped_column(String(256), default="")
+    recipients_masked: Mapped[list] = mapped_column(JSON, default=list)
+    body_masked: Mapped[str] = mapped_column(Text, default="")
+    stages: Mapped[list] = mapped_column(JSON, default=list)
+    final: Mapped[dict] = mapped_column(JSON, default=dict)
+    review_status: Mapped[str] = mapped_column(String(32), default="NOT_REQUIRED")
+    total_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class FlowReview(Base):
+    __tablename__ = "flow_reviews"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("flow_runs.run_id"), index=True)
+    reviewer: Mapped[str] = mapped_column(String(64))
+    decision: Mapped[str] = mapped_column(String(40))
+    explanation: Mapped[str] = mapped_column(Text)
+    ai_recommendation: Mapped[str] = mapped_column(String(40))
+    agrees_with_ai: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 # --------------------------------------------------------------------------- vault DB
 class RawEmail(VaultBase):
     __tablename__ = "raw_emails"

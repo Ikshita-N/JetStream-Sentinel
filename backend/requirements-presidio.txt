@@ -1,3 +1,5 @@
-# Optional: Microsoft Presidio for stronger PERSON detection (adds ~600 MB with spaCy model).
-# After installing run:  python -m spacy download en_core_web_lg
+# Recommended for real data: Microsoft Presidio + spaCy NER for PERSON detection.
+#   pip install -r requirements-presidio.txt
+#   python -m spacy download en_core_web_sm      (or en_core_web_lg + PRESIDIO_SPACY_MODEL=en_core_web_lg)
 presidio-analyzer==2.2.355
+spacy>=3.7,<3.8

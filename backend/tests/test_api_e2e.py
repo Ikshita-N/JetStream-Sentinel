@@ -1,10 +1,14 @@
 import io, json
 
 
-def test_health_and_auth(client):
+def test_health_and_open_access(client, monkeypatch):
+    from app.config import settings
     assert client.get("/health").json()["mode"] == "MOCK"
+    assert client.get("/api/emails").status_code == 200  # no authentication by default
+    assert client.get("/api/flow/samples").status_code == 200
+    monkeypatch.setattr(settings, "demo_access_token", "secret")  # optional access code still works when configured
     assert client.get("/api/emails").status_code == 401
-    assert client.get("/api/emails", headers={"X-Demo-Token": "wrong"}).status_code == 401
+    assert client.get("/api/flow/samples", headers={"X-Demo-Token": "secret"}).status_code == 200
 
 
 def test_seed_dataset_size(client, headers):

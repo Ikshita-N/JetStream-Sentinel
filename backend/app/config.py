@@ -53,7 +53,7 @@ class Settings(BaseModel):
     mode: str = "mock"  # "mock" | "live"
     database_url: str = ""
     vault_database_url: str = ""
-    demo_access_token: str = Field(default="jetstream-demo", repr=False)
+    demo_access_token: str = Field(default="", repr=False)  # empty = no authentication
     pseudonym_secret: str = Field(default="local-demo-secret", repr=False)
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
@@ -87,6 +87,16 @@ class Settings(BaseModel):
     calibration_file: str = ""
     use_presidio: bool = True
     lexical_safety_net: bool = True
+    # ---- Interactive investigation flow (application decision rules)
+    flow_dismiss_max_risk: float = 0.30
+    flow_dismiss_min_confidence: float = 0.75
+    flow_signal_override: float = 0.50
+    flow_intent_min_confidence: float = 0.50
+    flow_judge_min_confidence: float = 0.60
+    flow_intent_tier: str = "llm"
+    flow_llm_user_suffix: str = ""
+    flow_demo_pacing_ms: int = 700
+    internal_domains: str = ""
     pricing_note: str = "Configured list prices (USD per 1M tokens) from environment variables; verify against your provider."
 
     @property
@@ -117,7 +127,7 @@ def load_settings() -> Settings:
         # Mock and live results are kept in separate stores so they can never be mixed.
         database_url=_db_url("DATABASE_URL", data_dir / ("sentinel_live.db" if mode == "live" else "sentinel.db")),
         vault_database_url=_db_url("PII_VAULT_DATABASE_URL", data_dir / ("pii_vault_live.db" if mode == "live" else "pii_vault.db")),
-        demo_access_token=os.getenv("DEMO_ACCESS_TOKEN", "jetstream-demo"),
+        demo_access_token=os.getenv("DEMO_ACCESS_TOKEN", ""),
         pseudonym_secret=os.getenv("PSEUDONYM_SECRET", "local-demo-secret"),
         cors_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"),
         slm=ModelEndpoint(
@@ -161,6 +171,15 @@ def load_settings() -> Settings:
         calibration_file=os.getenv("CALIBRATION_FILE", ""),
         use_presidio=_b("USE_PRESIDIO", True),
         lexical_safety_net=_b("LEXICAL_SAFETY_NET", True),
+        flow_dismiss_max_risk=_f("FLOW_DISMISS_MAX_RISK", 0.30),
+        flow_dismiss_min_confidence=_f("FLOW_DISMISS_MIN_CONFIDENCE", 0.75),
+        flow_signal_override=_f("FLOW_SIGNAL_OVERRIDE", 0.50),
+        flow_intent_min_confidence=_f("FLOW_INTENT_MIN_CONFIDENCE", 0.50),
+        flow_judge_min_confidence=_f("FLOW_JUDGE_MIN_CONFIDENCE", 0.60),
+        flow_intent_tier=os.getenv("FLOW_INTENT_TIER", "llm").strip().lower(),
+        flow_llm_user_suffix=os.getenv("FLOW_LLM_USER_SUFFIX", ""),
+        flow_demo_pacing_ms=_i("FLOW_DEMO_PACING_MS", 700),
+        internal_domains=os.getenv("INTERNAL_DOMAINS", ""),
         pricing_note=os.getenv("PRICING_NOTE", "Configured list prices (USD per 1M tokens) from environment variables; verify against your provider."),
     )
 
